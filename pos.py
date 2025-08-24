@@ -1,0 +1,277 @@
+import streamlit as st
+import sqlite3
+import pandas as pd
+from datetime import datetime
+from receipt import generate_receipt
+
+def pos_page():
+    """Point of Sale interface"""
+    st.subheader("💰 Point of Sale")
+    
+    # Initialize cart in session state
+    if 'cart' not in st.session_state:
+        st.session_state.cart = []
+    
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        product_selection()
+    
+    with col2:
+        shopping_cart()
+
+def product_selection():
+    """Product selection interface"""
+    st.subheader("Pilih Produk")
+    
+    # Search products
+    search_col1, search_col2 = st.columns([2, 1])
+    
+    with search_col1:
+        search_term = st.text_input("🔍 Cari produk", placeholder="Nama atau barcode produk")
+    
+    with search_col2:
+        category_filter = st.selectbox("Kategori", ["Semua"] + get_categories())
+    
+    # Manual barcode entry
+    barcode_input = st.text_input("📱 Scan/Input Barcode", placeholder="Masukkan barcode produk")
+    
+    if barcode_input:
+        add_product_by_barcode(barcode_input)
+        st.rerun()
+    
+    # Get products from database
+    conn = sqlite3.connect('inventory_pos.db')
+    
+    query = "SELECT * FROM products WHERE stock > 0"
+    params = []
+    
+    if search_term:
+        query += " AND (name LIKE ? OR barcode LIKE ?)"
+        params.extend([f"%{search_term}%", f"%{search_term}%"])
+    
+    if category_filter != "Semua":
+        query += " AND category = ?"
+        params.append(category_filter)
+    
+    query += " ORDER BY name LIMIT 20"
+    
+    products = pd.read_sql_query(query, conn, params=params)
+    conn.close()
+    
+    if not products.empty:
+        # Display products in grid
+        cols_per_row = 2
+        for i in range(0, len(products), cols_per_row):
+            cols = st.columns(cols_per_row)
+            
+            for j, col in enumerate(cols):
+                if i + j < len(products):
+                    product = products.iloc[i + j]
+                    
+                    with col:
+                        with st.container():
+                            st.write(f"**{product['name']}**")
+                            st.write(f"Kategori: {product['category']}")
+                            st.write(f"Harga: Rp {product['sell_price']:,.0f}")
+                            st.write(f"Stok: {product['stock']}")
+                            
+                            if st.button(f"➕ Tambah", key=f"add_{product['id']}"):
+                                add_to_cart(product)
+                                st.rerun()
+                        
+                        st.markdown("---")
+    else:
+        st.info("Tidak ada produk ditemukan atau semua produk habis")
+
+def add_product_by_barcode(barcode):
+    """Add product to cart by barcode"""
+    conn = sqlite3.connect('inventory_pos.db')
+    cursor = conn.cursor()
+    
+    cursor.execute("SELECT * FROM products WHERE barcode = ? AND stock > 0", (barcode,))
+    product = cursor.fetchone()
+    conn.close()
+    
+    if product:
+        # Convert to dict
+        product_dict = {
+            'id': product[0],
+            'name': product[1],
+            'category': product[2],
+            'barcode': product[3],
+            'buy_price': product[4],
+            'sell_price': product[5],
+            'stock': product[6],
+            'reorder_level': product[7],
+            'description': product[8]
+        }
+        add_to_cart(product_dict)
+        st.success(f"Produk {product_dict['name']} ditambahkan ke keranjang")
+    else:
+        st.error("Produk tidak ditemukan atau stok habis")
+
+def add_to_cart(product):
+    """Add product to shopping cart"""
+    # Check if product already in cart
+    for item in st.session_state.cart:
+        if item['id'] == product['id']:
+            if item['quantity'] < product['stock']:
+                item['quantity'] += 1
+                item['total'] = item['quantity'] * item['price']
+                return
+            else:
+                st.error("Stok tidak mencukupi")
+                return
+    
+    # Add new item to cart
+    cart_item = {
+        'id': product['id'],
+        'name': product['name'],
+        'price': product['sell_price'],
+        'quantity': 1,
+        'total': product['sell_price'],
+        'stock': product['stock']
+    }
+    st.session_state.cart.append(cart_item)
+
+def shopping_cart():
+    """Shopping cart interface"""
+    st.subheader("🛒 Keranjang Belanja")
+    
+    if not st.session_state.cart:
+        st.info("Keranjang kosong")
+        return
+    
+    total_amount = 0
+    
+    # Display cart items
+    for i, item in enumerate(st.session_state.cart):
+        with st.container():
+            st.write(f"**{item['name']}**")
+            
+            col1, col2, col3 = st.columns([2, 1, 1])
+            
+            with col1:
+                # Quantity input
+                new_qty = st.number_input(
+                    "Jumlah", 
+                    min_value=1, 
+                    max_value=item['stock'],
+                    value=item['quantity'], 
+                    key=f"qty_{item['id']}_{i}"
+                )
+                
+                if new_qty != item['quantity']:
+                    st.session_state.cart[i]['quantity'] = new_qty
+                    st.session_state.cart[i]['total'] = new_qty * item['price']
+                    st.rerun()
+            
+            with col2:
+                st.write(f"Rp {item['price']:,.0f}")
+                st.write(f"Total: Rp {item['total']:,.0f}")
+            
+            with col3:
+                if st.button("🗑️", key=f"remove_{item['id']}_{i}"):
+                    st.session_state.cart.pop(i)
+                    st.rerun()
+        
+        total_amount += item['total']
+        st.markdown("---")
+    
+    # Cart summary
+    st.subheader("Ringkasan")
+    st.write(f"**Total Items:** {sum(item['quantity'] for item in st.session_state.cart)}")
+    st.write(f"**Total Amount:** Rp {total_amount:,.0f}")
+    
+    # Payment method
+    payment_method = st.selectbox("Metode Pembayaran", ["Cash", "Transfer", "E-wallet"])
+    
+    # Checkout buttons
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        if st.button("💳 Checkout", use_container_width=True, type="primary"):
+            process_checkout(total_amount, payment_method)
+    
+    with col2:
+        if st.button("🗑️ Clear Cart", use_container_width=True):
+            st.session_state.cart = []
+            st.rerun()
+
+def process_checkout(total_amount, payment_method):
+    """Process the checkout transaction"""
+    if not st.session_state.cart:
+        st.error("Keranjang kosong!")
+        return
+    
+    conn = sqlite3.connect('inventory_pos.db')
+    cursor = conn.cursor()
+    
+    try:
+        # Start transaction
+        cursor.execute("BEGIN TRANSACTION")
+        
+        # Insert transaction
+        cursor.execute('''
+            INSERT INTO transactions (user_id, total_amount, payment_method)
+            VALUES (?, ?, ?)
+        ''', (st.session_state.user_id, total_amount, payment_method))
+        
+        transaction_id = cursor.lastrowid
+        
+        # Insert transaction items and update stock
+        for item in st.session_state.cart:
+            # Insert transaction item
+            cursor.execute('''
+                INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price, total_price)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (transaction_id, item['id'], item['quantity'], item['price'], item['total']))
+            
+            # Update product stock
+            cursor.execute('''
+                UPDATE products SET stock = stock - ? WHERE id = ?
+            ''', (item['quantity'], item['id']))
+        
+        # Commit transaction
+        conn.commit()
+        
+        st.success("✅ Transaksi berhasil!")
+        
+        # Generate receipt
+        receipt_data = {
+            'transaction_id': transaction_id,
+            'items': st.session_state.cart.copy(),
+            'total_amount': total_amount,
+            'payment_method': payment_method,
+            'cashier': st.session_state.username,
+            'timestamp': datetime.now()
+        }
+        
+        # Show receipt option
+        if st.button("🖨️ Cetak Struk"):
+            pdf_data = generate_receipt(receipt_data)
+            st.download_button(
+                label="📄 Download Struk (PDF)",
+                data=pdf_data,
+                file_name=f"struk_{transaction_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf",
+                mime="application/pdf"
+            )
+        
+        # Clear cart
+        st.session_state.cart = []
+        
+    except Exception as e:
+        cursor.execute("ROLLBACK")
+        st.error(f"Error processing transaction: {str(e)}")
+    finally:
+        conn.close()
+
+def get_categories():
+    """Get list of product categories"""
+    conn = sqlite3.connect('inventory_pos.db')
+    cursor = conn.cursor()
+    cursor.execute("SELECT DISTINCT category FROM products WHERE category IS NOT NULL AND stock > 0")
+    categories = [row[0] for row in cursor.fetchall()]
+    conn.close()
+    return categories
