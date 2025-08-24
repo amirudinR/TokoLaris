@@ -91,7 +91,6 @@ def login_page():
                 else:
                     st.error("Username dan password harus diisi!")
         
-        st.info("**Default Login:**\n\nAdmin: admin / admin123")
 
 def check_authentication():
     """Check if user is authenticated"""
