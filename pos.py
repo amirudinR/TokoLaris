@@ -6,7 +6,7 @@ from receipt import generate_receipt
 
 def pos_page():
     """Point of Sale interface"""
-    st.subheader("💰 Point of Sale")
+    st.subheader("💰 Kasir (Point of Sale)")
     
     # Initialize cart in session state
     if 'cart' not in st.session_state:
@@ -33,12 +33,28 @@ def product_selection():
     with search_col2:
         category_filter = st.selectbox("Kategori", ["Semua"] + get_categories())
     
-    # Manual barcode entry
-    barcode_input = st.text_input("📱 Scan/Input Barcode", placeholder="Masukkan barcode produk")
+    # Manual barcode entry and quick add section
+    with st.expander("📱 Scan Barcode / Tambah Cepat"):
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            barcode_input = st.text_input("Scan/Input Barcode", placeholder="Scan atau ketik barcode produk", label_visibility="collapsed")
+        with col2:
+            if st.button("➕ Tambah", key="add_by_barcode", use_container_width=True):
+                if barcode_input:
+                    add_product_by_barcode(barcode_input.strip())
+                    st.rerun()
+                else:
+                    st.error("Masukkan barcode terlebih dahulu!")
     
-    if barcode_input:
-        add_product_by_barcode(barcode_input)
-        st.rerun()
+    # Auto-add when Enter is pressed (only for new barcodes)
+    if barcode_input and barcode_input.strip():
+        current_barcode = barcode_input.strip()
+        # Check if this is a new barcode input and has valid length
+        if (len(current_barcode) >= 3 and 
+            ('last_barcode' not in st.session_state or st.session_state.last_barcode != current_barcode)):
+            st.session_state.last_barcode = current_barcode
+            add_product_by_barcode(current_barcode)
+            st.rerun()
     
     # Get products from database
     conn = sqlite3.connect('inventory_pos.db')
@@ -181,21 +197,21 @@ def shopping_cart():
     
     # Cart summary
     st.subheader("Ringkasan")
-    st.write(f"**Total Items:** {sum(item['quantity'] for item in st.session_state.cart)}")
-    st.write(f"**Total Amount:** Rp {total_amount:,.0f}")
+    st.write(f"**Total Item:** {sum(item['quantity'] for item in st.session_state.cart)}")
+    st.write(f"**Total Bayar:** Rp {total_amount:,.0f}")
     
     # Payment method
-    payment_method = st.selectbox("Metode Pembayaran", ["Cash", "Transfer", "E-wallet"])
+    payment_method = st.selectbox("Metode Pembayaran", ["Tunai", "Transfer Bank", "E-wallet", "Kartu Kredit"])
     
     # Checkout buttons
     col1, col2 = st.columns(2)
     
     with col1:
-        if st.button("💳 Checkout", use_container_width=True, type="primary"):
+        if st.button("💳 Bayar", use_container_width=True, type="primary"):
             process_checkout(total_amount, payment_method)
     
     with col2:
-        if st.button("🗑️ Clear Cart", use_container_width=True):
+        if st.button("🗑️ Kosongkan Keranjang", use_container_width=True):
             st.session_state.cart = []
             st.rerun()
 
@@ -248,22 +264,31 @@ def process_checkout(total_amount, payment_method):
             'timestamp': datetime.now()
         }
         
-        # Show receipt option
-        if st.button("🖨️ Cetak Struk"):
-            pdf_data = generate_receipt(receipt_data)
-            st.download_button(
-                label="📄 Download Struk (PDF)",
-                data=pdf_data,
-                file_name=f"struk_{transaction_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf",
-                mime="application/pdf"
-            )
+        # Show receipt option  
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("🖨️ Cetak Struk", use_container_width=True):
+                pdf_data = generate_receipt(receipt_data)
+                st.download_button(
+                    label="📄 Download Struk (PDF)",
+                    data=pdf_data,
+                    file_name=f"struk_{transaction_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True
+                )
+        with col2:
+            if st.button("🔄 Transaksi Baru", use_container_width=True):
+                # Clear the receipt data and cart for new transaction
+                if 'cart' in st.session_state:
+                    del st.session_state['cart']
+                st.rerun()
         
         # Clear cart
         st.session_state.cart = []
         
     except Exception as e:
         cursor.execute("ROLLBACK")
-        st.error(f"Error processing transaction: {str(e)}")
+        st.error(f"Terjadi kesalahan saat memproses transaksi: {str(e)}")
     finally:
         conn.close()
 

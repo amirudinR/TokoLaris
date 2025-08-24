@@ -88,7 +88,7 @@ def init_database():
     if cursor.fetchone()[0] == 0:
         cursor.execute('''
             INSERT INTO receipt_settings (id, store_name, store_address, store_phone, footer_message)
-            VALUES (1, 'Toko Oleh-oleh Nusantara', 'Jl. Contoh No. 123, Jakarta', '021-1234567', 'Terima kasih atas kunjungan Anda!')
+            VALUES (1, 'Toko Oleh-oleh Nusantara', 'Jl. Raya Oleh-oleh No. 123, Jakarta 12345', '021-1234567', 'Terima kasih atas kunjungan Anda! Sampai jumpa lagi!')
         ''')
     
     # Create some sample product categories and products

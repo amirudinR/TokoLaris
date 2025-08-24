@@ -4,6 +4,7 @@ from auth import login_page, logout, check_authentication
 from inventory import inventory_page
 from pos import pos_page
 from reports import reports_page
+from receipt import receipt_settings_page
 from database import init_database
 import os
 
@@ -59,16 +60,17 @@ def main():
         # Navigation based on role
         if st.session_state.user_role == 'admin':
             page_options = {
-                "Dashboard": "📊",
-                "Inventory": "📦", 
-                "Point of Sale": "💰",
+                "Dasbor": "📊",
+                "Inventori": "📦", 
+                "Kasir (POS)": "💰",
                 "Laporan": "📈",
-                "Pengguna": "👥"
+                "Pengguna": "👥",
+                "Pengaturan Struk": "🧾"
             }
         else:  # sales role
             page_options = {
-                "Point of Sale": "💰",
-                "Inventory": "📦"
+                "Kasir (POS)": "💰",
+                "Inventori": "📦"
             }
         
         selected_page = st.selectbox(
@@ -78,7 +80,7 @@ def main():
         )
         
         st.markdown("---")
-        if st.button("🚪 Logout"):
+        if st.button("🚪 Keluar"):
             logout()
             st.rerun()
         
@@ -88,20 +90,22 @@ def main():
     st.markdown('<h1 class="main-header">Sistem Inventory & POS Toko Oleh-oleh</h1>', unsafe_allow_html=True)
     
     # Route to appropriate page
-    if selected_page == "Dashboard":
+    if selected_page == "Dasbor":
         dashboard_page()
-    elif selected_page == "Inventory":
+    elif selected_page == "Inventori":
         inventory_page()
-    elif selected_page == "Point of Sale":
+    elif selected_page == "Kasir (POS)":
         pos_page()
     elif selected_page == "Laporan":
         reports_page()
     elif selected_page == "Pengguna":
         user_management_page()
+    elif selected_page == "Pengaturan Struk":
+        receipt_settings_page()
 
 def dashboard_page():
     """Admin dashboard with key metrics"""
-    st.subheader("📊 Dashboard")
+    st.subheader("📊 Dasbor")
     
     # Get database connection
     conn = sqlite3.connect('inventory_pos.db')
@@ -203,22 +207,26 @@ def user_management_page():
     # Add new user section
     with st.expander("➕ Tambah Pengguna Baru"):
         with st.form("add_user_form"):
-            new_username = st.text_input("Username")
-            new_password = st.text_input("Password", type="password")
-            new_role = st.selectbox("Role", ["sales", "admin"])
-            new_fullname = st.text_input("Nama Lengkap")
+            new_username = st.text_input("Username *", help="Username untuk login")
+            new_password = st.text_input("Password *", type="password", help="Password minimal 6 karakter")
+            new_role = st.selectbox("Role *", ["sales", "admin"], 
+                                  help="Sales: hanya akses kasir dan lihat inventori. Admin: akses penuh.")
+            new_fullname = st.text_input("Nama Lengkap", help="Nama lengkap pengguna (opsional)")
             
-            if st.form_submit_button("Tambah Pengguna"):
+            if st.form_submit_button("➕ Tambah Pengguna"):
                 if new_username and new_password:
-                    try:
-                        from auth import create_user
-                        if create_user(new_username, new_password, new_role, new_fullname):
-                            st.success("Pengguna berhasil ditambahkan!")
-                            st.rerun()
-                        else:
-                            st.error("Username sudah ada!")
-                    except Exception as e:
-                        st.error(f"Error: {str(e)}")
+                    if len(new_password) < 6:
+                        st.error("Password harus minimal 6 karakter!")
+                    else:
+                        try:
+                            from auth import create_user
+                            if create_user(new_username, new_password, new_role, new_fullname):
+                                st.success(f"Pengguna {new_username} berhasil ditambahkan dengan role {new_role}!")
+                                st.rerun()
+                            else:
+                                st.error("Username sudah ada! Silakan gunakan username lain.")
+                        except Exception as e:
+                            st.error(f"Terjadi kesalahan: {str(e)}")
                 else:
                     st.error("Username dan password harus diisi!")
     
@@ -228,6 +236,21 @@ def user_management_page():
     users = cursor.fetchall()
     
     if users:
+        # Header
+        col1, col2, col3, col4, col5 = st.columns([2, 2, 1, 2, 1])
+        with col1:
+            st.write("**Username**")
+        with col2:
+            st.write("**Nama Lengkap**")
+        with col3:
+            st.write("**Role**")
+        with col4:
+            st.write("**Dibuat**")
+        with col5:
+            st.write("**Aksi**")
+        
+        st.markdown("---")
+        
         for user in users:
             col1, col2, col3, col4, col5 = st.columns([2, 2, 1, 2, 1])
             with col1:
@@ -235,17 +258,23 @@ def user_management_page():
             with col2:
                 st.write(user[3] or "N/A")  # fullname
             with col3:
-                role_badge = "🔒 Admin" if user[2] == "admin" else "💰 Sales"
-                st.write(role_badge)
+                if user[2] == "admin":
+                    st.markdown("🔒 **Admin**")
+                else:
+                    st.markdown("💰 **Sales**")
             with col4:
-                st.write(user[4])  # created_at
+                st.write(user[4][:10] if user[4] else "N/A")  # created_at (date only)
             with col5:
                 if user[1] != st.session_state.username:  # Don't allow deleting own account
-                    if st.button("🗑️", key=f"delete_{user[0]}"):
+                    if st.button("🗑️ Hapus", key=f"delete_{user[0]}", help=f"Hapus pengguna {user[1]}"):
                         cursor.execute("DELETE FROM users WHERE id = ?", (user[0],))
                         conn.commit()
-                        st.success("Pengguna berhasil dihapus!")
+                        st.success(f"Pengguna {user[1]} berhasil dihapus!")
                         st.rerun()
+                else:
+                    st.write("*Akun Sendiri*")
+            
+            st.markdown("---")
     else:
         st.info("Belum ada pengguna lain")
     

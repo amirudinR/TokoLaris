@@ -181,18 +181,18 @@ def receipt_settings_page():
     # Preview section
     st.subheader("🔍 Preview Struk")
     
-    if st.button("Tampilkan Preview"):
+    if st.button("🔍 Tampilkan Preview Struk"):
         # Create sample receipt data
         sample_data = {
-            'transaction_id': 'SAMPLE001',
+            'transaction_id': 'CONTOH001',
             'items': [
                 {'name': 'Keripik Singkong Original', 'quantity': 2, 'price': 12000, 'total': 24000},
                 {'name': 'Dodol Betawi', 'quantity': 1, 'price': 22000, 'total': 22000},
                 {'name': 'Teh Celup Melati', 'quantity': 3, 'price': 8000, 'total': 24000}
             ],
             'total_amount': 70000,
-            'payment_method': 'Cash',
-            'cashier': 'Sample User',
+            'payment_method': 'Tunai',
+            'cashier': 'Admin Contoh',
             'timestamp': datetime.now()
         }
         

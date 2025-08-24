@@ -5,7 +5,7 @@ from datetime import datetime
 
 def inventory_page():
     """Inventory management page"""
-    st.subheader("📦 Manajemen Inventory")
+    st.subheader("📦 Manajemen Inventori")
     
     # Check permissions
     if st.session_state.user_role != 'admin':
