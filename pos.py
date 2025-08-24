@@ -3,6 +3,10 @@ import sqlite3
 import pandas as pd
 from datetime import datetime
 from receipt import generate_receipt
+from store_settings import get_store_settings, generate_qris_code
+import io
+import base64
+import qrcode
 
 def pos_page():
     """Point of Sale interface"""
@@ -200,19 +204,55 @@ def shopping_cart():
     st.write(f"**Total Item:** {sum(item['quantity'] for item in st.session_state.cart)}")
     st.write(f"**Total Bayar:** Rp {total_amount:,.0f}")
     
-    # Payment method
-    payment_method = st.selectbox("Metode Pembayaran", ["Tunai", "Transfer Bank", "E-wallet", "Kartu Kredit"])
+    # Get store settings for QRIS
+    try:
+        store_settings = get_store_settings()
+        qris_enabled = store_settings['qris_enabled']
+        qris_merchant_id = store_settings['qris_merchant_id']
+    except:
+        qris_enabled = False
+        qris_merchant_id = ""
+    
+    # Payment method options
+    payment_options = ["Tunai", "Transfer Bank", "E-wallet", "Kartu Kredit"]
+    if qris_enabled and qris_merchant_id:
+        payment_options.insert(1, "QRIS")
+    
+    payment_method = st.selectbox("Metode Pembayaran", payment_options)
+    
+    # Show QRIS code if selected
+    if payment_method == "QRIS" and qris_enabled:
+        with st.expander("📱 QR Code QRIS", expanded=True):
+            try:
+                qris_img = generate_qris_code(total_amount, qris_merchant_id)
+                col1, col2, col3 = st.columns([1, 2, 1])
+                with col2:
+                    st.image(f"data:image/png;base64,{qris_img}", 
+                            caption=f"Scan untuk pembayaran Rp {total_amount:,.0f}")
+                
+                st.info("💡 Instruksi: Pelanggan scan QR code di atas dengan aplikasi e-wallet/mobile banking")
+                
+                # Payment confirmation
+                if st.checkbox("✅ Pembayaran QRIS Berhasil", key="qris_confirmed"):
+                    st.success("Pembayaran QRIS dikonfirmasi! Silakan proses checkout.")
+            except Exception as e:
+                st.error(f"Error membuat QRIS: {str(e)}")
     
     # Checkout buttons
     col1, col2 = st.columns(2)
     
     with col1:
-        if st.button("💳 Bayar", use_container_width=True, type="primary"):
+        # Disable checkout for QRIS until confirmed
+        checkout_disabled = (payment_method == "QRIS" and not st.session_state.get('qris_confirmed', False))
+        
+        if st.button("💳 Bayar", use_container_width=True, type="primary", disabled=checkout_disabled):
             process_checkout(total_amount, payment_method)
     
     with col2:
         if st.button("🗑️ Kosongkan Keranjang", use_container_width=True):
             st.session_state.cart = []
+            if 'qris_confirmed' in st.session_state:
+                del st.session_state['qris_confirmed']
             st.rerun()
 
 def process_checkout(total_amount, payment_method):
@@ -264,8 +304,9 @@ def process_checkout(total_amount, payment_method):
             'timestamp': datetime.now()
         }
         
-        # Show receipt option  
-        col1, col2 = st.columns(2)
+        # Show receipt option and auto print  
+        col1, col2, col3 = st.columns(3)
+        
         with col1:
             if st.button("🖨️ Cetak Struk", use_container_width=True):
                 pdf_data = generate_receipt(receipt_data)
@@ -276,11 +317,33 @@ def process_checkout(total_amount, payment_method):
                     mime="application/pdf",
                     use_container_width=True
                 )
+        
         with col2:
+            # Auto print barcode if enabled
+            try:
+                store_settings = get_store_settings()
+                auto_print_enabled = store_settings['auto_print_enabled']
+                
+                if auto_print_enabled and st.button("🏷️ Print Barcode", use_container_width=True):
+                    # Generate barcode for transaction
+                    barcode_data = generate_transaction_barcode(transaction_id)
+                    st.download_button(
+                        label="📄 Download Barcode",
+                        data=barcode_data,
+                        file_name=f"barcode_{transaction_id}.png",
+                        mime="image/png",
+                        use_container_width=True
+                    )
+            except:
+                pass
+                
+        with col3:
             if st.button("🔄 Transaksi Baru", use_container_width=True):
                 # Clear the receipt data and cart for new transaction
                 if 'cart' in st.session_state:
                     del st.session_state['cart']
+                if 'qris_confirmed' in st.session_state:
+                    del st.session_state['qris_confirmed']
                 st.rerun()
         
         # Clear cart
@@ -300,3 +363,23 @@ def get_categories():
     categories = [row[0] for row in cursor.fetchall()]
     conn.close()
     return categories
+
+def generate_transaction_barcode(transaction_id):
+    """Generate barcode for transaction"""
+    # Create barcode for transaction ID
+    barcode_text = f"TXN{transaction_id:06d}"
+    
+    # Generate QR code
+    qr = qrcode.QRCode(version=1, box_size=8, border=4)
+    qr.add_data(barcode_text)
+    qr.make(fit=True)
+    
+    # Create image
+    img = qr.make_image(fill_color="black", back_color="white")
+    
+    # Convert to bytes
+    buffer = io.BytesIO()
+    img.save(buffer, format='PNG')
+    buffer.seek(0)
+    
+    return buffer.getvalue()

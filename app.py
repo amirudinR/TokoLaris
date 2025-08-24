@@ -5,6 +5,7 @@ from inventory import inventory_page
 from pos import pos_page
 from reports import reports_page
 from receipt import receipt_settings_page
+from store_settings import store_settings_page, get_store_settings, get_dynamic_theme
 from database import init_database
 import os
 
@@ -19,25 +20,138 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for better styling
-st.markdown("""
+# Get dynamic theme color
+try:
+    dynamic_color = get_dynamic_theme()
+except:
+    dynamic_color = '#2E86AB'
+
+# Enhanced CSS for modern professional design
+st.markdown(f"""
 <style>
-    .main-header {
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    .stApp {{
+        font-family: 'Inter', sans-serif;
+    }}
+    
+    .main-header {{
+        background: linear-gradient(135deg, {dynamic_color}15, {dynamic_color}30);
         text-align: center;
-        color: #1f77b4;
-        padding: 1rem 0;
-        border-bottom: 2px solid #1f77b4;
+        color: {dynamic_color};
+        padding: 2rem 1rem;
+        border-radius: 15px;
         margin-bottom: 2rem;
-    }
-    .sidebar-content {
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        border: 1px solid {dynamic_color}30;
+    }}
+    
+    .sidebar-content {{
         padding: 1rem;
-    }
-    .metric-card {
-        background: #f0f2f6;
-        padding: 1rem;
+        background: linear-gradient(180deg, #ffffff, #f8f9ff);
         border-radius: 10px;
-        border-left: 4px solid #1f77b4;
-    }
+        margin-bottom: 1rem;
+    }}
+    
+    .metric-card {{
+        background: linear-gradient(135deg, #ffffff, #f8f9ff);
+        padding: 1.5rem;
+        border-radius: 15px;
+        border-left: 5px solid {dynamic_color};
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        margin-bottom: 1rem;
+        transition: transform 0.2s ease;
+    }}
+    
+    .metric-card:hover {{
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(0,0,0,0.12);
+    }}
+    
+    .nav-button {{
+        background: linear-gradient(135deg, {dynamic_color}, {dynamic_color}dd);
+        color: white;
+        border: none;
+        padding: 0.8rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 500;
+        margin: 0.2rem 0;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 10px {dynamic_color}30;
+    }}
+    
+    .nav-button:hover {{
+        transform: translateY(-1px);
+        box-shadow: 0 4px 20px {dynamic_color}40;
+    }}
+    
+    .store-header {{
+        background: linear-gradient(135deg, {dynamic_color}, {dynamic_color}dd);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 15px;
+        text-align: center;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 20px {dynamic_color}30;
+    }}
+    
+    .feature-card {{
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        border: 1px solid #e0e6ed;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }}
+    
+    .feature-card:hover {{
+        box-shadow: 0 4px 25px rgba(0,0,0,0.12);
+        border-color: {dynamic_color}50;
+    }}
+    
+    .success-badge {{
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }}
+    
+    .info-badge {{
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }}
+    
+    .stats-container {{
+        display: flex;
+        gap: 1rem;
+        margin: 1rem 0;
+    }}
+    
+    .stat-box {{
+        flex: 1;
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        border-top: 4px solid {dynamic_color};
+    }}
+    
+    .qris-container {{
+        background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+        border-radius: 15px;
+        padding: 2rem;
+        text-align: center;
+        border: 2px dashed {dynamic_color}50;
+        margin: 1rem 0;
+    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -50,10 +164,28 @@ def main():
         login_page()
         return
     
+    # Get store settings for dynamic title
+    try:
+        store_settings = get_store_settings()
+        store_name = store_settings['store_name']
+        store_tagline = store_settings['store_tagline']
+    except:
+        store_name = "Toko Oleh-oleh Nusantara"
+        store_tagline = "Oleh-oleh Khas Nusantara"
+    
     # Sidebar navigation
     with st.sidebar:
         st.markdown('<div class="sidebar-content">', unsafe_allow_html=True)
-        st.title("🏪 Toko Oleh-oleh")
+        
+        # Store header with dynamic name
+        store_header_html = f"""
+        <div class="store-header">
+            <h3 style="margin: 0; font-size: 1.2rem;">🏪 {store_name}</h3>
+            <p style="margin: 5px 0 0 0; font-size: 0.8rem; opacity: 0.9;">{store_tagline}</p>
+        </div>
+        """
+        st.markdown(store_header_html, unsafe_allow_html=True)
+        
         st.markdown(f"**Selamat datang, {st.session_state.username}**")
         st.markdown(f"**Role:** {st.session_state.user_role}")
         
@@ -65,7 +197,8 @@ def main():
                 "Kasir (POS)": "💰",
                 "Laporan": "📈",
                 "Pengguna": "👥",
-                "Pengaturan Struk": "🧾"
+                "Pengaturan Struk": "🧾",
+                "Pengaturan Toko": "⚙️"
             }
         else:  # sales role
             page_options = {
@@ -86,8 +219,15 @@ def main():
         
         st.markdown('</div>', unsafe_allow_html=True)
     
-    # Main content area
-    st.markdown('<h1 class="main-header">Sistem Inventory & POS Toko Oleh-oleh</h1>', unsafe_allow_html=True)
+    # Main content area with dynamic store name
+    main_header_html = f"""
+    <div class="main-header">
+        <h1 style="margin: 0; font-size: 2.5rem; font-weight: 700;">🏪 {store_name}</h1>
+        <p style="margin: 10px 0 0 0; font-size: 1.1rem; opacity: 0.8;">{store_tagline}</p>
+        <p style="margin: 5px 0 0 0; font-size: 0.9rem; opacity: 0.6;">Sistem Inventory & Point of Sale Modern</p>
+    </div>
+    """
+    st.markdown(main_header_html, unsafe_allow_html=True)
     
     # Route to appropriate page
     if selected_page == "Dasbor":
@@ -102,6 +242,8 @@ def main():
         user_management_page()
     elif selected_page == "Pengaturan Struk":
         receipt_settings_page()
+    elif selected_page == "Pengaturan Toko":
+        store_settings_page()
 
 def dashboard_page():
     """Admin dashboard with key metrics"""

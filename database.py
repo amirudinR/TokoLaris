@@ -74,6 +74,21 @@ def init_database():
         )
     ''')
     
+    # Store settings table (untuk pengaturan umum toko)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS store_settings (
+            id INTEGER PRIMARY KEY,
+            store_name TEXT DEFAULT 'Toko Oleh-oleh Nusantara',
+            store_tagline TEXT DEFAULT 'Oleh-oleh Khas Nusantara',
+            qris_enabled BOOLEAN DEFAULT 0,
+            qris_merchant_id TEXT DEFAULT '',
+            auto_print_enabled BOOLEAN DEFAULT 0,
+            theme_color TEXT DEFAULT '#2E86AB',
+            logo_url TEXT DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
     # Create default admin user if not exists
     cursor.execute("SELECT COUNT(*) FROM users WHERE username = 'admin'")
     if cursor.fetchone()[0] == 0:
@@ -89,6 +104,14 @@ def init_database():
         cursor.execute('''
             INSERT INTO receipt_settings (id, store_name, store_address, store_phone, footer_message)
             VALUES (1, 'Toko Oleh-oleh Nusantara', 'Jl. Raya Oleh-oleh No. 123, Jakarta 12345', '021-1234567', 'Terima kasih atas kunjungan Anda! Sampai jumpa lagi!')
+        ''')
+    
+    # Create default store settings if not exists
+    cursor.execute("SELECT COUNT(*) FROM store_settings")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute('''
+            INSERT INTO store_settings (id, store_name, store_tagline, qris_enabled, theme_color)
+            VALUES (1, 'Toko Oleh-oleh Nusantara', 'Oleh-oleh Khas Nusantara Terpercaya', 0, '#2E86AB')
         ''')
     
     # Create some sample product categories and products
