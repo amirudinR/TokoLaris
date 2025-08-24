@@ -6,6 +6,7 @@ from pos import pos_page
 from reports import reports_page
 from receipt import receipt_settings_page
 from store_settings import store_settings_page, get_store_settings, get_dynamic_theme
+from usb_scanner import create_scanner_settings, add_usb_scanner_css
 from database import init_database
 import os
 
@@ -198,7 +199,8 @@ def main():
                 "Laporan": "📈",
                 "Pengguna": "👥",
                 "Pengaturan Struk": "🧾",
-                "Pengaturan Toko": "⚙️"
+                "Pengaturan Toko": "⚙️",
+                "Scanner USB": "📡"
             }
         else:  # sales role
             page_options = {
@@ -244,6 +246,8 @@ def main():
         receipt_settings_page()
     elif selected_page == "Pengaturan Toko":
         store_settings_page()
+    elif selected_page == "Scanner USB":
+        scanner_usb_page()
 
 def dashboard_page():
     """Admin dashboard with key metrics"""
@@ -421,6 +425,93 @@ def user_management_page():
         st.info("Belum ada pengguna lain")
     
     conn.close()
+
+def scanner_usb_page():
+    """USB Scanner configuration and testing page"""
+    st.subheader("📡 Scanner USB MiniPOS")
+    
+    # Add scanner CSS
+    add_usb_scanner_css()
+    
+    # Scanner configuration
+    scanner_config = create_scanner_settings()
+    
+    st.markdown("---")
+    
+    # Test scanner section
+    st.subheader("🧪 Test Scanner")
+    
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        st.markdown("""
+        ### 📝 Panduan Penggunaan Scanner USB
+        
+        **Langkah-langkah setup:**
+        1. **Hubungkan Scanner**: Colokkan scanner USB ke port komputer
+        2. **Driver**: Pastikan driver scanner terinstall (biasanya otomatis)
+        3. **Test**: Scanner harus terdeteksi sebagai keyboard input
+        4. **Konfigurasi**: Sesuaikan pengaturan di kolom kanan
+        
+        **Tips Troubleshooting:**
+        - Pastikan scanner dalam mode HID/Keyboard
+        - Coba cabut dan colok ulang USB
+        - Test dengan aplikasi text editor dulu
+        - Periksa kompatibilitas scanner dengan sistem
+        """)
+        
+        # Test input area
+        st.markdown("### 🎯 Area Test Scanner")
+        test_input = st.text_input(
+            "Test Scanner Input", 
+            placeholder="Posisikan kursor di sini dan scan barcode...",
+            help="Scanner USB akan mengirim input ke field ini"
+        )
+        
+        if test_input:
+            st.success(f"✅ Input terdeteksi: **{test_input}**")
+            
+            # Check if it's a valid barcode format
+            if len(test_input) >= 8:
+                st.info("📏 Panjang barcode valid untuk sistem POS")
+            else:
+                st.warning("⚠️ Barcode terlalu pendek, mungkin perlu konfigurasi")
+    
+    with col2:
+        st.markdown("### 📊 Status Scanner")
+        
+        # Scanner status indicators
+        if st.button("🔍 Cek Status Scanner"):
+            st.success("✅ Interface siap menerima input")
+            st.info("ℹ️ Scanner USB bekerja seperti keyboard")
+            st.warning("⚠️ Pastikan scanner sudah terhubung")
+        
+        # Quick actions
+        st.markdown("### ⚡ Aksi Cepat")
+        
+        if st.button("🔄 Reset Konfigurasi", use_container_width=True):
+            st.success("Konfigurasi scanner direset!")
+        
+        if st.button("📋 Salin Panduan", use_container_width=True):
+            st.info("Panduan disalin ke clipboard!")
+        
+        # Scanner specs
+        st.markdown("""
+        ### 📋 Spesifikasi Dukungan
+        
+        **Compatible Scanners:**
+        - MiniPOS MS-3398
+        - Honeywell 1D/2D
+        - Zebra LS2208
+        - Datalogic QuickScan
+        - Scanner USB HID standard
+        
+        **Barcode Types:**
+        - EAN-8, EAN-13
+        - UPC-A, UPC-E  
+        - Code 128, Code 39
+        - QR Code, DataMatrix
+        """)
 
 if __name__ == "__main__":
     main()

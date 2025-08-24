@@ -4,6 +4,7 @@ import pandas as pd
 from datetime import datetime
 from receipt import generate_receipt
 from store_settings import get_store_settings, generate_qris_code
+from usb_scanner import handle_usb_scanner, add_usb_scanner_css, create_scanner_settings
 import io
 import base64
 import qrcode
@@ -12,9 +13,34 @@ def pos_page():
     """Point of Sale interface"""
     st.subheader("💰 Kasir (Point of Sale)")
     
+    # Add USB scanner CSS
+    add_usb_scanner_css()
+    
     # Initialize cart in session state
     if 'cart' not in st.session_state:
         st.session_state.cart = []
+    
+    # USB Scanner Section
+    with st.expander("📡 Scanner USB MiniPOS", expanded=True):
+        col_scanner1, col_scanner2 = st.columns([2, 1])
+        
+        with col_scanner1:
+            # Handle USB scanner
+            scanned_barcode = handle_usb_scanner()
+            
+            if scanned_barcode:
+                st.success(f"✅ Barcode ter-scan: {scanned_barcode}")
+                add_product_by_barcode(scanned_barcode)
+                st.rerun()
+        
+        with col_scanner2:
+            # Scanner settings - simplified for space
+            st.markdown("**⚙️ Pengaturan Cepat**")
+            auto_add = st.checkbox("Auto-add produk", value=True, key="scanner_auto_add")
+            if st.button("🔄 Reset Scanner", key="reset_scanner"):
+                if 'usb_scanned_barcode' in st.session_state:
+                    del st.session_state['usb_scanned_barcode']
+                st.success("Scanner direset!")
     
     col1, col2 = st.columns([2, 1])
     

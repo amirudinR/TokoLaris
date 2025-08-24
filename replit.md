@@ -32,9 +32,12 @@ Preferred communication style: Simple, everyday language.
 
 ## Business Logic Components
 - **Inventory Management**: Full CRUD operations for products with stock tracking and reorder alerts
-- **POS System**: Shopping cart functionality with barcode scanning support and real-time inventory updates
+- **POS System**: Shopping cart functionality with manual and USB barcode scanning support, real-time inventory updates
+- **USB Scanner Integration**: Real-time hardware barcode scanner support with auto-detection and processing
+- **QRIS Payment System**: Digital payment integration with QR code generation for cashless transactions
 - **Reporting System**: Comprehensive analytics including sales reports, inventory analysis, and financial summaries
 - **Receipt Generation**: PDF receipt creation with customizable store information
+- **Store Configuration**: Dynamic store settings with theme customization and payment method configuration
 
 ## Security Architecture
 - **Authentication**: Username/password authentication with hashed password storage
@@ -51,11 +54,19 @@ Preferred communication style: Simple, everyday language.
 - **reportlab**: PDF generation for receipts
 - **openpyxl**: Excel file handling for import/export functionality
 - **hashlib**: Password hashing for security
+- **qrcode**: QR code generation for QRIS payment and transaction barcodes
+- **pillow**: Image processing for QR code generation
 
 ## Database Dependencies
 - **SQLite**: Embedded database engine (no external database server required)
 - Local file-based storage with automatic initialization
 
+## Hardware Integration
+- **USB Barcode Scanner**: Support for HID-compatible USB barcode scanners
+- Compatible with MiniPOS, Honeywell, Zebra, Datalogic, and standard USB HID scanners
+- Real-time barcode scanning integration with POS system
+
 ## Third-party Services
+- **QRIS Integration**: Digital payment system with QR code generation
 - No external API integrations or cloud services dependencies
 - Completely self-contained application suitable for offline operation
