@@ -1,0 +1,94 @@
+# Checklist fitur POS kasir yang “lengkap”
+
+**1) Penjualan di kasir (Front of House)**
+
+* Scan barcode / search cepat, variasi/varian & bundling/kombo
+* Diskon fleksibel (item/struk), kupon, happy hour, buy X get Y
+* Split bill, gabung meja/order, park/hold order, note per item
+* Return, refund, void dengan alasan & otorisasi
+* Cetak struk & e-receipt (WhatsApp/Email), multi-template struk
+* Offline mode (tetap jual saat internet putus, auto-sync saat online)
+
+**2) Pembayaran**
+
+* Tunai, kartu (EDC), **QRIS** (wajib di Indonesia), e-wallet (GoPay/OVO/DANA/ShopeePay), transfer
+* Multi-pembayaran (split metode), tipping, service charge
+* Pembulatan otomatis (mis. ke Rp100/500)
+* Kurs/foreign currency (opsional untuk destinasi wisata)
+
+**3) Produk & inventori**
+
+* Manajemen produk: kategori, varian, SKU, barcode, foto, Harga grosir/level harga
+* Bahan baku/recipe (BOM) untuk F\&B, auto-deduct stok saat terjual
+* Batch & **expiry date** (frozen food, farmasi, F\&B)
+* Multi-gudang / central kitchen, stock transfer, stock opname (mobile)
+* Reorder point & notifikasi stok menipis, supplier & Purchase Order
+* Penilaian persediaan (FIFO / rata-rata), unit conversion (dus→pcs)
+
+**4) Pelanggan & loyalti**
+
+* Database pelanggan, riwayat transaksi, segmen
+* Poin loyalti, membership/tiers, gift card & voucher
+* Harga khusus/member price, kupon personalisasi
+* Kampanye SMS/WA ringan (atau integrasi marketing)
+
+**5) Operasional & SDM**
+
+* Shift & kas: **cash in/out**, kas kecil, buku kas, end-of-day (X/Z report)
+* Role & permission (kasir, supervisor, owner), PIN/approval
+* Target penjualan, komisi & insentif karyawan
+* Audit log (void, diskon besar, edit harga), anti-fraud alert
+
+**6) Khusus F\&B (restoran/kafe)**
+
+* **Table management** (dine-in/takeaway/delivery), floor plan
+* Modifiers (level pedas, topping), set menu/kombo, kursus (appetizer–main–dessert)
+* **Kitchen printer / KDS** per station (bar, hot, cold) & routing item
+* Waktu tunggu, prioritas, recall/order bump
+* Integrasi **GoFood/GrabFood/ShopeeFood** & kurir internal
+* QR order di meja, self-order kiosk (opsional)
+
+**7) Laporan & analitik**
+
+* Laporan real-time: penjualan per jam/hari, produk, kategori, kasir, outlet
+* Laba kotor, margin, COGS, service charge, PPN/PPH sesuai kebutuhan
+* Top/bad seller, ABC analysis, cohort pelanggan, retensi
+* Dashboard mobile untuk owner + ekspor (Excel/CSV/PDF) & jadwal kirim email
+
+**8) Multi-toko & omnichannel**
+
+* Manajemen multi-outlet, pricebook per cabang, promo per cabang
+* Sinkron stok antar cabang/warehouse
+* Integrasi toko online & marketplace (website, Tokopedia, Shopee)
+* Click-and-collect, delivery, katalog online
+
+**9) Integrasi & kepatuhan**
+
+* Payment gateway lokal, EDC bank, **QRIS** static/dynamic
+* Akuntansi (Accurate, Jurnal.id), e-commerce, CRM, WhatsApp API
+* Open API & webhooks; ekspor data & **data ownership** jelas
+* Pajak (PPN 11%/PB1, service charge), pengaturan struk sesuai regulasi
+
+**10) Perangkat & kompatibilitas**
+
+* Android/iOS/Web/PWA; kasir touchscreen
+* Printer struk (USB/Bluetooth/LAN), cash drawer, **customer display**
+* Barcode scanner, timbangan (retail bahan makanan), **KDS**
+* Dukungan hardware lokal & suku cadang
+
+**11) Fitur “nice to have” (level advance)**
+
+* Rekomendasi stok & auto-reorder, deteksi anomali transaksi
+* Mode grosir (harga bertingkat), konsinyasi, serial/IMEI
+* Booking & appointment (salon/jasa), paket langganan
+* Multi-mata uang & pajak multilevel
+
+---
+
+## Paket saran cepat
+
+* **Retail minimarket/toko**: Scan barcode, harga bertingkat, stok & batch/expiry, QRIS+e-wallet, laporan margin, multi-outlet, anti-fraud.
+* **Kafe/restoran**: Table & kursus, modifiers, KDS/kitchen printer, recipe & COGS, delivery aggregator, QR-order, service charge+PPN.
+* **Jasa (salon, bengkel, carwash)**: Paket layanan, booking, membership, komisi karyawan, foto sebelum-sesudah, e-receipt WA.
+
+Kalau kamu kasih konteks bisnisnya (jenis usaha & jumlah outlet), aku bisa susunkan **checklist prioritas** dan arsitektur setup (hardware, payment, dan laporan) yang paling efisien buatmu.

@@ -5,6 +5,8 @@ from datetime import datetime
 from receipt import generate_receipt
 from store_settings import get_store_settings, generate_qris_code
 from usb_scanner import handle_usb_scanner, add_usb_scanner_css, create_scanner_settings
+from discount_system import discount_interface, create_discount_tables
+from customer_system import customer_interface, create_customer_tables, update_customer_stats
 import io
 import base64
 import qrcode
@@ -19,6 +21,10 @@ def pos_page():
     # Initialize cart in session state
     if 'cart' not in st.session_state:
         st.session_state.cart = []
+    
+    # Create tables for new features
+    create_discount_tables()
+    create_customer_tables()
     
     # USB Scanner Section
     with st.expander("📡 Scanner USB MiniPOS", expanded=True):
@@ -48,7 +54,13 @@ def pos_page():
         product_selection()
     
     with col2:
-        shopping_cart()
+        # Customer selection
+        selected_customer = customer_interface()
+        
+        st.divider()
+        
+        # Shopping cart
+        shopping_cart(selected_customer)
 
 def product_selection():
     """Product selection interface"""
@@ -181,7 +193,7 @@ def add_to_cart(product):
     }
     st.session_state.cart.append(cart_item)
 
-def shopping_cart():
+def shopping_cart(selected_customer=None):
     """Shopping cart interface"""
     st.subheader("🛒 Keranjang Belanja")
     
@@ -228,7 +240,18 @@ def shopping_cart():
     # Cart summary
     st.subheader("Ringkasan")
     st.write(f"**Total Item:** {sum(item['quantity'] for item in st.session_state.cart)}")
-    st.write(f"**Total Bayar:** Rp {total_amount:,.0f}")
+    st.write(f"**Subtotal:** Rp {total_amount:,.0f}")
+    
+    # Discount interface
+    discount_amount, applied_discount = discount_interface(total_amount)
+    
+    # Calculate final total
+    final_total = total_amount - discount_amount
+    if discount_amount > 0:
+        st.success(f"🎯 **Total Setelah Diskon: Rp {final_total:,.0f}**")
+    else:
+        final_total = total_amount
+        st.info(f"💰 **Total Bayar: Rp {final_total:,.0f}**")
     
     # Get store settings for QRIS
     try:
@@ -250,11 +273,11 @@ def shopping_cart():
     if payment_method == "QRIS" and qris_enabled:
         with st.expander("📱 QR Code QRIS", expanded=True):
             try:
-                qris_img = generate_qris_code(total_amount, qris_merchant_id)
+                qris_img = generate_qris_code(final_total, qris_merchant_id)
                 col1, col2, col3 = st.columns([1, 2, 1])
                 with col2:
                     st.image(f"data:image/png;base64,{qris_img}", 
-                            caption=f"Scan untuk pembayaran Rp {total_amount:,.0f}")
+                            caption=f"Scan untuk pembayaran Rp {final_total:,.0f}")
                 
                 st.info("💡 Instruksi: Pelanggan scan QR code di atas dengan aplikasi e-wallet/mobile banking")
                 
@@ -272,7 +295,7 @@ def shopping_cart():
         checkout_disabled = (payment_method == "QRIS" and not st.session_state.get('qris_confirmed', False))
         
         if st.button("💳 Bayar", use_container_width=True, type="primary", disabled=checkout_disabled):
-            process_checkout(total_amount, payment_method)
+            process_checkout(final_total, payment_method, selected_customer, applied_discount)
     
     with col2:
         if st.button("🗑️ Kosongkan Keranjang", use_container_width=True):
@@ -281,7 +304,7 @@ def shopping_cart():
                 del st.session_state['qris_confirmed']
             st.rerun()
 
-def process_checkout(total_amount, payment_method):
+def process_checkout(total_amount, payment_method, customer=None, discount=None):
     """Process the checkout transaction"""
     if not st.session_state.cart:
         st.error("Keranjang kosong!")
@@ -295,12 +318,24 @@ def process_checkout(total_amount, payment_method):
         cursor.execute("BEGIN TRANSACTION")
         
         # Insert transaction
+        customer_id = customer[0] if customer else None
         cursor.execute('''
-            INSERT INTO transactions (user_id, total_amount, payment_method)
-            VALUES (?, ?, ?)
-        ''', (st.session_state.user_id, total_amount, payment_method))
+            INSERT INTO transactions (user_id, customer_id, total_amount, payment_method)
+            VALUES (?, ?, ?, ?)
+        ''', (st.session_state.user_id, customer_id, total_amount, payment_method))
         
         transaction_id = cursor.lastrowid
+        
+        # Record discount if applied
+        if discount:
+            cursor.execute('''
+                INSERT INTO transaction_discounts (transaction_id, discount_type_id, discount_amount)
+                VALUES (?, ?, ?)
+            ''', (transaction_id, discount['type'][0], discount['amount']))
+        
+        # Update customer stats if customer selected
+        if customer:
+            update_customer_stats(customer_id, total_amount)
         
         # Insert transaction items and update stock
         for item in st.session_state.cart:

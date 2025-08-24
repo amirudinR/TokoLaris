@@ -35,6 +35,10 @@ Preferred communication style: Simple, everyday language.
 - **POS System**: Shopping cart functionality with manual and USB barcode scanning support, real-time inventory updates
 - **USB Scanner Integration**: Real-time hardware barcode scanner support with auto-detection and processing
 - **QRIS Payment System**: Digital payment integration with QR code generation for cashless transactions
+- **Discount System**: Flexible discount management with percentage/fixed amounts, minimum purchase requirements
+- **Customer Loyalty System**: Customer database with automatic point accumulation and rewards program
+- **Cash Management**: Shift-based cash drawer management with cash in/out tracking and variance reports
+- **Advanced Features**: Supplier management, purchase orders, expiry date tracking, and multi-outlet support
 - **Reporting System**: Comprehensive analytics including sales reports, inventory analysis, and financial summaries
 - **Receipt Generation**: PDF receipt creation with customizable store information
 - **Store Configuration**: Dynamic store settings with theme customization and payment method configuration

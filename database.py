@@ -41,10 +41,12 @@ def init_database():
         CREATE TABLE IF NOT EXISTS transactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER,
+            customer_id INTEGER,
             total_amount REAL NOT NULL,
             payment_method TEXT DEFAULT 'cash',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users (id)
+            FOREIGN KEY (user_id) REFERENCES users (id),
+            FOREIGN KEY (customer_id) REFERENCES customers (id)
         )
     ''')
     

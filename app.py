@@ -7,6 +7,10 @@ from reports import reports_page
 from receipt import receipt_settings_page
 from store_settings import store_settings_page, get_store_settings, get_dynamic_theme
 from usb_scanner import create_scanner_settings, add_usb_scanner_css
+from discount_system import discount_management_page
+from customer_system import customer_management_page
+from cash_management import cash_management_interface
+from advanced_features import advanced_features_page
 from database import init_database
 import os
 
@@ -200,11 +204,17 @@ def main():
                 "Pengguna": "👥",
                 "Pengaturan Struk": "🧾",
                 "Pengaturan Toko": "⚙️",
-                "Scanner USB": "📡"
+                "Scanner USB": "📡",
+                "Diskon & Promo": "🎯",
+                "Data Pelanggan": "👥",
+                "Manajemen Kas": "💰",
+                "Fitur Lanjutan": "⚡"
             }
         else:  # sales role
             page_options = {
                 "Kasir (POS)": "💰",
+                "Data Pelanggan": "👥",
+                "Manajemen Kas": "💰",
                 "Inventori": "📦"
             }
         
@@ -248,6 +258,14 @@ def main():
         store_settings_page()
     elif selected_page == "Scanner USB":
         scanner_usb_page()
+    elif selected_page == "Diskon & Promo":
+        discount_management_page()
+    elif selected_page == "Data Pelanggan":
+        customer_management_page()
+    elif selected_page == "Manajemen Kas":
+        cash_management_interface()
+    elif selected_page == "Fitur Lanjutan":
+        advanced_features_page()
 
 def dashboard_page():
     """Admin dashboard with key metrics"""
